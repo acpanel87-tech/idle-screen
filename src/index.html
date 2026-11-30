@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self' https: blob: data:; script-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://s.ytimg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: https:; frame-src https://www.youtube.com https://www.youtube-nocookie.com; media-src https: blob:; connect-src 'self' https:;"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Idle Screen</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Syne:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div id="app">
+      <div class="chrome-hotzone" id="chromeHotzone" aria-hidden="true"></div>
+      <header class="titlebar" id="titlebar">
+        <div class="titlebar-main">
+          <div class="titlebar-drag">
+            <span class="brand">Idle</span>
+            <span class="status-dot" id="statusDot" title="Status"></span>
+            <span class="now-label" id="nowLabel">Not connected</span>
+          </div>
+
+          <div class="titlebar-transport" id="transport">
+            <button class="icon-btn" id="btnPrev" title="Previous song">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6v12M18 6l-10 6 10 6V6z" fill="currentColor"/></svg>
+            </button>
+            <button class="icon-btn play" id="btnPlayPause" title="Play / Pause">
+              <svg id="iconPause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3v14H7V5zm7 0h3v14h-3V5z" fill="currentColor"/></svg>
+              <svg id="iconPlay" class="hidden" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l12 7-12 7V5z" fill="currentColor"/></svg>
+            </button>
+            <button class="icon-btn" id="btnNext" title="Next song">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6v12M6 6l10 6-10 6V6z" fill="currentColor"/></svg>
+            </button>
+            <span class="transport-sep" aria-hidden="true"></span>
+            <button class="icon-btn" id="btnNextVideo" title="Next video for this song" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10v12H4V6zm12 3 6 3-6 3V9z" fill="currentColor"/></svg>
+            </button>
+          </div>
+
+          <div class="titlebar-actions">
+            <button class="icon-btn" id="btnPin" title="Always on top">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17v5M8 3l1.5 6H6l6 8 6-8h-3.5L16 3H8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <button class="icon-btn" id="btnSettings" title="Settings">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM4.5 12h2M17.5 12h2M12 4.5v2M12 17.5v2M7 7l1.4 1.4M15.6 15.6 17 17M17 7l-1.4 1.4M8.4 15.6 7 17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </button>
+            <button class="icon-btn" id="btnMinimize" title="Minimize">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </button>
+            <button class="icon-btn" id="btnFullscreen" title="Fullscreen">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <button class="icon-btn danger" id="btnClose" title="Close">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="seek" id="seekBar" title="Scrub song">
+          <div class="seek-track">
+            <div class="seek-fill" id="seekFill"></div>
+            <div class="seek-thumb" id="seekThumb"></div>
+          </div>
+        </div>
+      </header>
+
+      <main class="stage" id="stage">
+        <div class="player-shell" id="playerShell">
+          <div id="playerHost"></div>
+        </div>
+        <div class="video-veil" id="videoVeil" aria-hidden="true"></div>
+        <div class="fallback" id="fallback">
+          <div class="fallback-art" id="fallbackArt"></div>
+          <div class="fallback-copy">
+            <p class="fallback-kicker" id="fallbackKicker">Waiting for Spotify</p>
+            <h1 id="fallbackTitle">Play a song to start</h1>
+            <p id="fallbackArtist">Connect Spotify, then keep this window open as your idle screen.</p>
+          </div>
+        </div>
+
+        <div class="hud" id="hud">
+          <div class="hud-track">
+            <p class="hud-title" id="hudTitle"></p>
+            <p class="hud-artist" id="hudArtist"></p>
+          </div>
+          <div class="hud-meta">
+            <span id="hudVideoTitle"></span>
+          </div>
+        </div>
+      </main>
+
+      <section class="settings" id="settingsPanel" hidden>
+        <div class="settings-card">
+          <p class="welcome-kicker">Idle Screen</p>
+          <h2 id="settingsTitle">Connect Spotify</h2>
+          <p class="settings-lead" id="settingsLead">
+            One click. Spotify keeps the sound — this window finds matching muted YouTube music videos for your idle screen.
+          </p>
+
+          <div class="settings-row">
+            <button class="btn primary" id="btnConnect">Connect with Spotify</button>
+            <button class="btn ghost" id="btnDisconnect" hidden>Disconnect</button>
+          </div>
+
+          <p class="hint" id="settingsHint"></p>
+
+          <div class="prefs" id="prefsBlock" hidden>
+            <label class="toggle">
+              <input type="checkbox" id="togglePin" checked />
+              <span>Keep window always on top</span>
+            </label>
+
+            <label class="toggle">
+              <input type="checkbox" id="toggleSync" checked />
+              <span>Sync video position to Spotify progress</span>
+            </label>
+
+            <div class="sync-nudge">
+              <span>Fine-tune sync</span>
+              <div class="sync-nudge-row">
+                <button type="button" class="btn ghost" id="btnSyncMinus" title="Video earlier ([)">−1s</button>
+                <strong id="syncOffsetLabel">0.0s</strong>
+                <button type="button" class="btn ghost" id="btnSyncPlus" title="Video later (])">+1s</button>
+                <button type="button" class="btn ghost" id="btnSyncReset">Reset</button>
+              </div>
+              <p class="sync-help">If lips / beat feel early or late, nudge until it locks. Keys: <code>[</code> <code>]</code></p>
+            </div>
+          </div>
+
+          <details class="advanced" id="advancedBlock">
+            <summary>Advanced</summary>
+            <p class="sync-help">
+              Already set up for sharing. Only change this if you use your own Spotify developer app.
+            </p>
+            <label class="field">
+              <span>Spotify Client ID</span>
+              <input id="clientIdInput" type="text" placeholder="Uses the shared app by default" autocomplete="off" spellcheck="false" />
+            </label>
+            <p class="sync-help">
+              Redirect URI for custom apps:
+              <code>http://127.0.0.1:47821/callback</code>
+              ·
+              <a href="#" id="linkDashboard">Developer Dashboard</a>
+            </p>
+          </details>
+
+          <div class="update-row" id="updateRow">
+            <span id="updateLabel">Checking for updates…</span>
+            <button class="btn ghost" id="btnCheckUpdate" type="button">Check</button>
+            <button class="btn primary" id="btnInstallUpdate" type="button" hidden>Restart & update</button>
+          </div>
+
+          <button class="btn ghost full" id="btnCloseSettings" hidden>Back to idle</button>
+        </div>
+      </section>
+
+      <div class="update-toast" id="updateToast" hidden>
+        <span id="updateToastText">Update ready</span>
+        <button class="btn primary" id="btnToastUpdate" type="button">Restart</button>
+      </div>
+    </div>
+
+    <script src="https://www.youtube.com/iframe_api"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

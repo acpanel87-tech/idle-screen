@@ -1,0 +1,92 @@
+{
+  "name": "spotify-idle-screen",
+  "productName": "Idle Screen",
+  "version": "1.0.0",
+  "description": "Floating idle screen that plays muted YouTube music videos synced to your Spotify playback",
+  "main": "electron/main.js",
+  "author": "Idle Screen",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "postinstall": "node scripts/ensure-electron.js",
+    "pack": "electron-builder --dir",
+    "dist": "electron-builder --win",
+    "dist:portable": "electron-builder --win portable",
+    "release": "electron-builder --win --publish always"
+  },
+  "dependencies": {
+    "electron-store": "^8.2.0",
+    "electron-updater": "^6.8.11",
+    "youtubei.js": "^18.3.0"
+  },
+  "devDependencies": {
+    "electron": "^33.4.11",
+    "electron-builder": "^25.1.8",
+    "png-to-ico": "^3.0.2"
+  },
+  "allowScripts": {
+    "electron@33.4.11": true
+  },
+  "build": {
+    "appId": "com.idlescreen.spotify",
+    "productName": "Idle Screen",
+    "copyright": "Copyright © Idle Screen",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "electron/**/*",
+      "src/**/*",
+      "package.json",
+      "build/icon.png"
+    ],
+    "extraResources": [],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "artifactName": "Idle-Screen-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "Idle-Screen-Portable-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Idle Screen",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerHeaderIcon": "build/icon.ico",
+      "deleteAppDataOnUninstall": false,
+      "runAfterFinish": true
+    },
+    "asar": true,
+    "asarUnpack": [
+      "**/node_modules/youtubei.js/**"
+    ],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "acpanel87-tech",
+        "repo": "idle-screen"
+      }
+    ]
+  }
+}
