@@ -1,5 +1,23 @@
 const { app, ipcMain } = require("electron");
 
+function isNewerVersion(remote, local) {
+  const parse = (v) =>
+    String(v || "0")
+      .replace(/^v/i, "")
+      .split(".")
+      .map((n) => parseInt(n, 10) || 0);
+  const a = parse(remote);
+  const b = parse(local);
+  const len = Math.max(a.length, b.length);
+  for (let i = 0; i < len; i += 1) {
+    const x = a[i] || 0;
+    const y = b[i] || 0;
+    if (x > y) return true;
+    if (x < y) return false;
+  }
+  return false;
+}
+
 /**
  * Auto-updates via GitHub Releases (electron-builder publish).
  * Set UPDATE_REPO in config.js, then publish with: npm run release
@@ -39,7 +57,6 @@ function setupAutoUpdater({ mainWindow, config }) {
 
   autoUpdater.autoDownload = true;
   autoUpdater.autoInstallOnAppQuit = true;
-  // Friends builds usually aren't code-signed
   autoUpdater.allowDowngrade = false;
 
   autoUpdater.setFeedURL({
@@ -54,11 +71,17 @@ function setupAutoUpdater({ mainWindow, config }) {
     }
   };
 
+  const current = () => app.getVersion();
+
   autoUpdater.on("checking-for-update", () => {
-    send({ status: "checking" });
+    send({ status: "checking", version: current() });
   });
 
   autoUpdater.on("update-available", (info) => {
+    if (!isNewerVersion(info.version, current())) {
+      send({ status: "none", version: current() });
+      return;
+    }
     send({
       status: "available",
       version: info.version,
@@ -66,8 +89,8 @@ function setupAutoUpdater({ mainWindow, config }) {
     });
   });
 
-  autoUpdater.on("update-not-available", (info) => {
-    send({ status: "none", version: info.version });
+  autoUpdater.on("update-not-available", () => {
+    send({ status: "none", version: current() });
   });
 
   autoUpdater.on("download-progress", (progress) => {
@@ -80,6 +103,11 @@ function setupAutoUpdater({ mainWindow, config }) {
   });
 
   autoUpdater.on("update-downloaded", (info) => {
+    // Never nag when already on this version (cached download / false positive)
+    if (!isNewerVersion(info.version, current())) {
+      send({ status: "none", version: current() });
+      return;
+    }
     send({
       status: "ready",
       version: info.version,
@@ -96,6 +124,11 @@ function setupAutoUpdater({ mainWindow, config }) {
 
   ipcMain.handle("updater:check", async () => {
     const result = await autoUpdater.checkForUpdates();
+    const remote = result?.updateInfo?.version;
+    if (remote && !isNewerVersion(remote, current())) {
+      send({ status: "none", version: current() });
+      return { updateInfo: null };
+    }
     return {
       updateInfo: result?.updateInfo || null,
     };
@@ -106,10 +139,9 @@ function setupAutoUpdater({ mainWindow, config }) {
     return true;
   });
 
-  // Check a few seconds after launch, then every 6 hours
   setTimeout(() => {
     autoUpdater.checkForUpdates().catch(() => {});
-  }, 5000);
+  }, 8000);
   setInterval(() => {
     autoUpdater.checkForUpdates().catch(() => {});
   }, 6 * 60 * 60 * 1000);

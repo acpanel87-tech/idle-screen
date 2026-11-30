@@ -1,7 +1,7 @@
 {
   "name": "spotify-idle-screen",
   "productName": "Idle Screen",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Floating idle screen that plays muted YouTube music videos synced to your Spotify playback",
   "main": "electron/main.js",
   "author": "Idle Screen",

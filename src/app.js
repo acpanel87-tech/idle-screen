@@ -731,20 +731,25 @@ async function applySettings(settings) {
   }
 }
 
+function hideUpdateToast() {
+  els.updateToast.hidden = true;
+  els.btnInstallUpdate.hidden = true;
+}
+
 function handleUpdaterStatus(payload) {
   if (!payload) return;
   const { status, version, percent, message } = payload;
 
   if (status === "checking") {
     els.updateLabel.textContent = "Checking for updates…";
-    els.btnInstallUpdate.hidden = true;
+    hideUpdateToast();
   } else if (status === "available") {
     els.updateLabel.textContent = `Update ${version} found — downloading…`;
-    els.btnInstallUpdate.hidden = true;
+    hideUpdateToast();
   } else if (status === "downloading") {
     const pct = Math.round(percent || 0);
     els.updateLabel.textContent = `Downloading update… ${pct}%`;
-    els.btnInstallUpdate.hidden = true;
+    hideUpdateToast();
   } else if (status === "ready") {
     els.updateLabel.textContent = `Update ${version} ready`;
     els.btnInstallUpdate.hidden = false;
@@ -752,10 +757,10 @@ function handleUpdaterStatus(payload) {
     els.updateToastText.textContent = `v${version} ready to install`;
   } else if (status === "none") {
     els.updateLabel.textContent = `You’re on the latest version${version ? ` (v${version})` : ""}`;
-    els.btnInstallUpdate.hidden = true;
+    hideUpdateToast();
   } else if (status === "error") {
     els.updateLabel.textContent = message || "Update check failed";
-    els.btnInstallUpdate.hidden = true;
+    hideUpdateToast();
   }
 }
 

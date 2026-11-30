@@ -649,6 +649,10 @@ svg.hidden {
   backdrop-filter: blur(12px);
 }
 
+.update-toast[hidden] {
+  display: none !important;
+}
+
 .update-toast span {
   font-size: 13px;
   white-space: nowrap;
