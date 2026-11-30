@@ -45,6 +45,44 @@ let mainWindow = null;
 let authServer = null;
 let uiServer = null;
 let pkceVerifier = null;
+let pinWatchTimer = null;
+
+// Highest z-order Electron supports — needed for borderless fullscreen games
+const PIN_LEVEL = "screen-saver";
+
+function applyAlwaysOnTop(enabled) {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  store.set("alwaysOnTop", Boolean(enabled));
+
+  if (enabled) {
+    mainWindow.setAlwaysOnTop(true, PIN_LEVEL);
+    mainWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+    try {
+      mainWindow.moveTop();
+    } catch {
+      // ignore
+    }
+    // Re-assert topmost while games/fullscreen apps fight for focus
+    if (!pinWatchTimer) {
+      pinWatchTimer = setInterval(() => {
+        if (!mainWindow || mainWindow.isDestroyed()) return;
+        if (!store.get("alwaysOnTop")) return;
+        mainWindow.setAlwaysOnTop(true, PIN_LEVEL);
+        try {
+          mainWindow.moveTop();
+        } catch {
+          // ignore
+        }
+      }, 750);
+    }
+  } else {
+    mainWindow.setAlwaysOnTop(false);
+    if (pinWatchTimer) {
+      clearInterval(pinWatchTimer);
+      pinWatchTimer = null;
+    }
+  }
+}
 
 const MIME = {
   ".html": "text/html; charset=utf-8",
@@ -116,11 +154,12 @@ async function createWindow() {
     frame: false,
     transparent: false,
     backgroundColor: "#0a0a0a",
-    alwaysOnTop: store.get("alwaysOnTop"),
+    alwaysOnTop: false, // applied below with strongest level
     resizable: true,
     maximizable: true,
     fullscreenable: true,
     skipTaskbar: false,
+    focusable: true,
     title: APP_NAME,
     icon: path.join(__dirname, "..", "build", "icon.png"),
     webPreferences: {
@@ -131,11 +170,23 @@ async function createWindow() {
     },
   });
 
-  mainWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  applyAlwaysOnTop(store.get("alwaysOnTop"));
+
+  // If a game steals focus, climb back on top while pin is enabled
+  mainWindow.on("blur", () => {
+    if (store.get("alwaysOnTop")) {
+      setTimeout(() => applyAlwaysOnTop(true), 50);
+    }
+  });
+
   // Load over localhost so YouTube embeds are allowed (file:// is blocked)
   await mainWindow.loadURL(`${UI_ORIGIN}/index.html`);
 
   mainWindow.on("close", () => {
+    if (pinWatchTimer) {
+      clearInterval(pinWatchTimer);
+      pinWatchTimer = null;
+    }
     if (!mainWindow.isDestroyed()) {
       const [wx, wy] = mainWindow.getPosition();
       const [ww, wh] = mainWindow.getSize();
@@ -466,8 +517,7 @@ function registerIpc() {
   });
 
   ipcMain.handle("window:set-always-on-top", (_e, enabled) => {
-    store.set("alwaysOnTop", Boolean(enabled));
-    mainWindow?.setAlwaysOnTop(Boolean(enabled));
+    applyAlwaysOnTop(Boolean(enabled));
     return Boolean(enabled);
   });
 
